@@ -50,6 +50,11 @@ function getWorkspaceFolder(): vscode.WorkspaceFolder | undefined {
 }
 
 async function readTemplates(templateKey: string): Promise<TemplateFile[]> {
+  const dir = getTemplatesDir()
+  if (dir) {
+    const dirTpl = readDirTemplateFiles(dir, templateKey)
+    if (dirTpl && dirTpl.length) return dirTpl
+  }
   const configPathSetting = vscode.workspace.getConfiguration().get<string>('reactComponent.templatesPath')
   const workspace = getWorkspaceFolder()
   let candidates: string[] = []
@@ -140,6 +145,16 @@ export default function {{ComponentName}}(props: Props) { //???1
 
 function readAllTemplateKeys(): string[] {
   const keys = new Set<string>()
+  const dir = getTemplatesDir()
+  if (dir) {
+    try {
+      const list = fs.readdirSync(dir)
+      for (const name of list) {
+        const full = path.join(dir, name)
+        if (fs.statSync(full).isDirectory()) keys.add(name)
+      }
+    } catch {}
+  }
   const workspace = getWorkspaceFolder()
   const configPathSetting = vscode.workspace.getConfiguration().get<string>('reactComponent.templatesPath')
   const candidates: string[] = []
@@ -152,7 +167,6 @@ function readAllTemplateKeys(): string[] {
       Object.keys(parsed.templates || {}).forEach(k => keys.add(k))
     } catch {}
   }
-  ;['default', 'styled', 'withTest'].forEach(k => keys.add(k))
   return Array.from(keys)
 }
 
@@ -243,9 +257,6 @@ async function createComponentCommand(templateKey: string, resource?: vscode.Uri
 }
 
 export function activate(context: vscode.ExtensionContext) {
-  const defaultCmd = vscode.commands.registerCommand('reactComponent.createDefault', (resource?: vscode.Uri) => createComponentCommand('default', resource))
-  const styledCmd = vscode.commands.registerCommand('reactComponent.createStyled', (resource?: vscode.Uri) => createComponentCommand('styled', resource))
-  const withTestCmd = vscode.commands.registerCommand('reactComponent.createWithTest', (resource?: vscode.Uri) => createComponentCommand('withTest', resource))
   const pickCmd = vscode.commands.registerCommand('reactComponent.createFromTemplate', async (resource?: vscode.Uri) => {
     const keys = readAllTemplateKeys()
     const picked = await vscode.window.showQuickPick(keys, { title: 'Выберите шаблон' })
@@ -302,7 +313,7 @@ export function activate(context: vscode.ExtensionContext) {
     await createComponentCommand(templateKey, folder)
   })
   const refreshTemplates = vscode.commands.registerCommand('reactComponent.refreshTemplates', () => treeProvider.refresh())
-  context.subscriptions.push(defaultCmd, styledCmd, withTestCmd, pickCmd, addStubCmd, generateFromTree, refreshTemplates)
+  context.subscriptions.push(pickCmd, addStubCmd, generateFromTree, refreshTemplates)
 }
 
 export function deactivate() {}
@@ -364,5 +375,42 @@ function parseJsonWithComments(raw: string): any {
   }
   const clean = stripJsonComments(raw)
   return JSON.parse(clean)
+}
+function pathExists(p: string): boolean {
+  try {
+    fs.accessSync(p)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function getTemplatesDir(): string | undefined {
+  const workspace = getWorkspaceFolder()
+  if (!workspace) return undefined
+  const dirSetting = vscode.workspace.getConfiguration().get<string>('reactComponent.templatesDir') || ''
+  const full = dirSetting ? path.join(workspace.uri.fsPath, dirSetting) : undefined
+  return full && pathExists(full) ? full : undefined
+}
+
+function readDirTemplateFiles(baseDir: string, key: string): TemplateFile[] | undefined {
+  const tplDir = path.join(baseDir, key)
+  if (!pathExists(tplDir) || !fs.statSync(tplDir).isDirectory()) return undefined
+  const out: TemplateFile[] = []
+  function walk(current: string, rel: string) {
+    const entries = fs.readdirSync(current)
+    for (const e of entries) {
+      const full = path.join(current, e)
+      const r = path.join(rel, e)
+      const st = fs.statSync(full)
+      if (st.isDirectory()) walk(full, r)
+      else {
+        const content = fs.readFileSync(full, 'utf8')
+        out.push({ file: r.replace(/\\/g, '/'), content })
+      }
+    }
+  }
+  walk(tplDir, '')
+  return out
 }
 
