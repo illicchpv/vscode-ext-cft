@@ -25,6 +25,14 @@
         "label": "React: Создать компонент"
       }
     ],
+    "views": {
+      "explorer": [
+        {
+          "id": "reactTemplatesView",
+          "name": "React Templates"
+        }
+      ]
+    },
     "commands": [
       {
         "command": "reactComponent.createDefault",
@@ -45,6 +53,14 @@
       {
         "command": "reactComponent.addTemplateStub",
         "title": "Шаблоны: Добавить заготовку"
+      },
+      {
+        "command": "reactComponent.generateFromTree",
+        "title": "Создать компонент из шаблона"
+      },
+      {
+        "command": "reactComponent.refreshTemplates",
+        "title": "Обновить список шаблонов"
       }
     ],
     "menus": {
@@ -54,6 +70,13 @@
       "reactComponent.menu": [
         { "command": "reactComponent.createFromTemplate", "group": "1_picker" },
         { "command": "reactComponent.addTemplateStub", "group": "z_addStub" }
+      ],
+      "view/title": [
+        {
+          "command": "reactComponent.refreshTemplates",
+          "when": "view == reactTemplatesView",
+          "group": "navigation"
+        }
       ]
     },
     "configuration": {
