@@ -2,6 +2,7 @@
   "name": "cft-ext",
   "displayName": "VS Component From Template",
   "description": "Создание компонентов из контекстного меню VS Code на основе шаблонов",
+  "repository": "",
   "version": "0.0.1",
   "publisher": "local",
   "engines": {
@@ -46,7 +47,7 @@
       "cftExt.menu": [
         { "command": "cftExt.createFromTemplate", "group": "1_picker", "when": "cftExt.hasTemplates" },
         { "command": "cftExt.addTemplateStub", "group": "z_addStub" },
-        { "command": "cftExt.createTemplateFromFolder", "group": "y_fromFolder" }
+        { "command": "cftExt.createTemplateFromFolder", "group": "y_fromFolder", "when": "explorerResourceIsFolder" }
       ]
     },
     "configuration": {
