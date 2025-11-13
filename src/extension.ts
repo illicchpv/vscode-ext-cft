@@ -313,6 +313,28 @@ async function createTemplateFromFolder(resource?: vscode.Uri) {
     vscode.window.showErrorMessage('Выбрана не папка')
     return
   }
+  const countLimited = (root: string, limit: number): number => {
+    let count = 0
+    const walk = (dir: string) => {
+      const entries = fs.readdirSync(dir)
+      for (const e of entries) {
+        const full = path.join(dir, e)
+        const st = fs.statSync(full)
+        if (st.isDirectory()) walk(full)
+        else {
+          count++
+          if (count > limit) return
+        }
+      }
+    }
+    walk(root)
+    return count
+  }
+  const filesCount = countLimited(srcPath, 5)
+  if (filesCount === 0 || filesCount > 5) {
+    vscode.window.showErrorMessage('В выбранной папке должно быть от 1 до 5 файлов')
+    return
+  }
   const baseName = path.basename(srcPath)
   const key = await vscode.window.showInputBox({ title: 'Имя шаблона', value: baseName, placeHolder: 'Имя шаблона' })
   if (!key) return
