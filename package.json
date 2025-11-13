@@ -11,6 +11,7 @@
     "Other"
   ],
   "activationEvents": [
+    "onStartupFinished",
     "onCommand:cftExt.createFromTemplate",
     "onCommand:cftExt.addTemplateStub",
     "onCommand:cftExt.createTemplateFromFolder"
@@ -43,7 +44,7 @@
         { "submenu": "cftExt.menu", "group": "navigation@10", "when": "resourceScheme == file" }
       ],
       "cftExt.menu": [
-        { "command": "cftExt.createFromTemplate", "group": "1_picker" },
+        { "command": "cftExt.createFromTemplate", "group": "1_picker", "when": "cftExt.hasTemplates" },
         { "command": "cftExt.addTemplateStub", "group": "z_addStub" },
         { "command": "cftExt.createTemplateFromFolder", "group": "y_fromFolder" }
       ]

@@ -70,7 +70,7 @@ async function readTemplates(templateKey: string): Promise<TemplateFile[]> {
   for (const p of candidates) {
     try {
       const raw = fs.readFileSync(p, 'utf8')
-      const parsed = parseJsonWithComments(raw) as TemplatesConfig
+      const parsed = JSON.parse(raw) as TemplatesConfig
       const tpl = parsed.templates?.[templateKey]
       if (tpl && Array.isArray(tpl)) return tpl
     } catch {}
@@ -98,7 +98,7 @@ function readAllTemplateKeys(): string[] {
   for (const p of candidates) {
     try {
       const raw = fs.readFileSync(p, 'utf8')
-      const parsed = parseJsonWithComments(raw) as TemplatesConfig
+      const parsed = JSON.parse(raw) as TemplatesConfig
       Object.keys(parsed.templates || {}).forEach(k => keys.add(k))
     } catch {}
   }
@@ -157,8 +157,20 @@ async function createComponentCommand(templateKey: string, resource?: vscode.Uri
 }
 
 export function activate(context: vscode.ExtensionContext) {
+  function updateHasTemplatesContext() {
+    const keys = readAllTemplateKeys()
+    vscode.commands.executeCommand('setContext', 'cftExt.hasTemplates', keys.length > 0)
+  }
+  updateHasTemplatesContext()
+
   const pickCmd = vscode.commands.registerCommand('cftExt.createFromTemplate', async (resource?: vscode.Uri) => {
     const keys = readAllTemplateKeys()
+    if (keys.length === 0) {
+      vscode.window.showErrorMessage('Шаблоны не найдены')
+      updateHasTemplatesContext()
+      return
+    }
+    updateHasTemplatesContext()
     const picked = await vscode.window.showQuickPick(keys, { title: 'Выберите шаблон' })
     if (!picked) return
     await createComponentCommand(picked, resource)
@@ -178,7 +190,7 @@ export function activate(context: vscode.ExtensionContext) {
     let config: TemplatesConfig = { templates: {} }
     try {
       const raw = fs.readFileSync(cfgPath, 'utf8')
-      config = parseJsonWithComments(raw)
+      config = JSON.parse(raw)
     } catch {}
     if (!config.templates) config.templates = {}
     if (config.templates[name]) {
@@ -207,69 +219,32 @@ export function activate(context: vscode.ExtensionContext) {
   const createTemplateFromFolderCmd = vscode.commands.registerCommand('cftExt.createTemplateFromFolder', async (resource?: vscode.Uri) => {
     await createTemplateFromFolder(resource)
   })
+  const dir = getTemplatesDir()
+  if (dir) {
+    const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(dir, '**'))
+    watcher.onDidCreate(() => updateHasTemplatesContext())
+    watcher.onDidChange(() => updateHasTemplatesContext())
+    watcher.onDidDelete(() => updateHasTemplatesContext())
+    context.subscriptions.push(watcher)
+  }
+  const workspace = getWorkspaceFolder()
+  if (workspace) {
+    const configPathSetting = vscode.workspace.getConfiguration().get<string>('cftExt.templatesPath')
+    const cfgPath = configPathSetting
+      ? path.join(workspace.uri.fsPath, configPathSetting)
+      : path.join(workspace.uri.fsPath, '.vscode', TEMPLATE_CFG_FILE)
+    if (pathExists(cfgPath)) {
+      const watcherCfg = vscode.workspace.createFileSystemWatcher(cfgPath)
+      watcherCfg.onDidCreate(() => updateHasTemplatesContext())
+      watcherCfg.onDidChange(() => updateHasTemplatesContext())
+      watcherCfg.onDidDelete(() => updateHasTemplatesContext())
+      context.subscriptions.push(watcherCfg)
+    }
+  }
   context.subscriptions.push(pickCmd, addStubCmd, createTemplateFromFolderCmd)
 }
 
 export function deactivate() {}
-function parseJsonWithComments(raw: string): any {
-  function stripJsonComments(input: string): string {
-    let out = ''
-    let inString = false
-    let stringChar: string = ''
-    let inLine = false
-    let inBlock = false
-    for (let i = 0; i < input.length; i++) {
-      const ch = input[i]
-      const next = i + 1 < input.length ? input[i + 1] : ''
-      if (inLine) {
-        if (ch === '\n') {
-          inLine = false
-          out += ch
-        }
-        continue
-      }
-      if (inBlock) {
-        if (ch === '*' && next === '/') {
-          inBlock = false
-          i++
-        }
-        continue
-      }
-      if (!inString) {
-        if (ch === '/' && next === '/') {
-          inLine = true
-          i++
-          continue
-        }
-        if (ch === '/' && next === '*') {
-          inBlock = true
-          i++
-          continue
-        }
-        if (ch === '"' || ch === '\'') {
-          inString = true
-          stringChar = ch
-          out += ch
-          continue
-        }
-        out += ch
-      } else {
-        out += ch
-        if (ch === '\\') {
-          if (i + 1 < input.length) {
-            i++
-            out += input[i]
-          }
-          continue
-        }
-        if (ch === stringChar) inString = false
-      }
-    }
-    return out
-  }
-  const clean = stripJsonComments(raw)
-  return JSON.parse(clean)
-}
 function pathExists(p: string): boolean {
   try {
     fs.accessSync(p)
@@ -379,7 +354,7 @@ async function createTemplateFromFolder(resource?: vscode.Uri) {
   let config: TemplatesConfig = { templates: {} }
   try {
     const raw = fs.readFileSync(cfgPath, 'utf8')
-    config = parseJsonWithComments(raw)
+    config = JSON.parse(raw)
   } catch {}
   if (!config.templates) config.templates = {}
   if (config.templates[key]) {

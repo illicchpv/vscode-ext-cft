@@ -20,3 +20,16 @@ npm warn deprecated vsce@2.15.0: vsce has been renamed to @vscode/vsce. Install 
 
 React Component Context Generator переименовать -> VS Component From Template
 	Component From Template
+
+>>+ убери использование parseJsonWithComments и сопутствующие функции  
+
+>>? если нет шаблонов то выдавать сообщение об ошибке и не спрашивать название компонента
+
+>> если при создании шаблона из папки выбран файл а не папка то выдавать сообщение об ошибке
+
+>> если в папке нет файлов или файлов больше 5 то выдавать сообщение об ошибке
+
+>> 
+
+>> 
+
