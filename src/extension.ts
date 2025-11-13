@@ -2,6 +2,8 @@ import * as vscode from 'vscode'
 import * as fs from 'fs'
 import * as path from 'path'
 
+const TEMPLATE_CFG_FILE = 'cft-templates.json'
+
 type TemplateFile = { file: string; content: string | string[] }
 type TemplatesConfig = { templates: Record<string, TemplateFile[]> }
 
@@ -55,14 +57,14 @@ async function readTemplates(templateKey: string): Promise<TemplateFile[]> {
     const dirTpl = readDirTemplateFiles(dir, templateKey)
     if (dirTpl && dirTpl.length) return dirTpl
   }
-  const configPathSetting = vscode.workspace.getConfiguration().get<string>('reactComponent.templatesPath')
+  const configPathSetting = vscode.workspace.getConfiguration().get<string>('cftExt.templatesPath')
   const workspace = getWorkspaceFolder()
   let candidates: string[] = []
   if (configPathSetting && workspace) {
     candidates.push(path.join(workspace.uri.fsPath, configPathSetting))
   }
   if (workspace) {
-    candidates.push(path.join(workspace.uri.fsPath, '.vscode', 'react-component-templates.json'))
+    candidates.push(path.join(workspace.uri.fsPath, '.vscode', TEMPLATE_CFG_FILE))
   }
 
   for (const p of candidates) {
@@ -89,10 +91,10 @@ function readAllTemplateKeys(): string[] {
     } catch {}
   }
   const workspace = getWorkspaceFolder()
-  const configPathSetting = vscode.workspace.getConfiguration().get<string>('reactComponent.templatesPath')
+  const configPathSetting = vscode.workspace.getConfiguration().get<string>('cftExt.templatesPath')
   const candidates: string[] = []
   if (configPathSetting && workspace) candidates.push(path.join(workspace.uri.fsPath, configPathSetting))
-  if (workspace) candidates.push(path.join(workspace.uri.fsPath, '.vscode', 'react-component-templates.json'))
+  if (workspace) candidates.push(path.join(workspace.uri.fsPath, '.vscode', TEMPLATE_CFG_FILE))
   for (const p of candidates) {
     try {
       const raw = fs.readFileSync(p, 'utf8')
@@ -130,7 +132,7 @@ async function createComponentCommand(templateKey: string, resource?: vscode.Uri
     vscode.window.showErrorMessage('Не удалось определить директорию для создания компонента')
     return
   }
-  const sub = vscode.workspace.getConfiguration().get<string>('reactComponent.defaultSubdir') || ''
+  const sub = vscode.workspace.getConfiguration().get<string>('cftExt.defaultSubdir') || ''
   const baseDir = sub ? path.join(targetDir, sub) : targetDir
   const componentDir = path.join(baseDir, toPascalCase(name))
   try {
@@ -155,22 +157,22 @@ async function createComponentCommand(templateKey: string, resource?: vscode.Uri
 }
 
 export function activate(context: vscode.ExtensionContext) {
-  const pickCmd = vscode.commands.registerCommand('reactComponent.createFromTemplate', async (resource?: vscode.Uri) => {
+  const pickCmd = vscode.commands.registerCommand('cftExt.createFromTemplate', async (resource?: vscode.Uri) => {
     const keys = readAllTemplateKeys()
     const picked = await vscode.window.showQuickPick(keys, { title: 'Выберите шаблон' })
     if (!picked) return
     await createComponentCommand(picked, resource)
   })
-  const addStubCmd = vscode.commands.registerCommand('reactComponent.addTemplateStub', async () => {
+  const addStubCmd = vscode.commands.registerCommand('cftExt.addTemplateStub', async () => {
     const workspace = getWorkspaceFolder()
     if (!workspace) {
       vscode.window.showErrorMessage('Нет открытого воркспейса')
       return
     }
-    const configPathSetting = vscode.workspace.getConfiguration().get<string>('reactComponent.templatesPath')
+    const configPathSetting = vscode.workspace.getConfiguration().get<string>('cftExt.templatesPath')
     const cfgPath = configPathSetting
       ? path.join(workspace.uri.fsPath, configPathSetting)
-      : path.join(workspace.uri.fsPath, '.vscode', 'react-component-templates.json')
+      : path.join(workspace.uri.fsPath, '.vscode', TEMPLATE_CFG_FILE)
     const name = await vscode.window.showInputBox({ title: 'Имя нового шаблона', placeHolder: 'tsx-new-template' })
     if (!name) return
     let config: TemplatesConfig = { templates: {} }
@@ -200,9 +202,9 @@ export function activate(context: vscode.ExtensionContext) {
     fs.writeFileSync(cfgPath, str, 'utf8')
     const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(cfgPath))
     await vscode.window.showTextDocument(doc)
-    vscode.window.showInformationMessage(`Добавлен шаблон '${name}' в react-component-templates.json`)
+    vscode.window.showInformationMessage(`Добавлен шаблон '${name}' в ${TEMPLATE_CFG_FILE}`)
   })
-  const createTemplateFromFolderCmd = vscode.commands.registerCommand('reactComponent.createTemplateFromFolder', async (resource?: vscode.Uri) => {
+  const createTemplateFromFolderCmd = vscode.commands.registerCommand('cftExt.createTemplateFromFolder', async (resource?: vscode.Uri) => {
     await createTemplateFromFolder(resource)
   })
   context.subscriptions.push(pickCmd, addStubCmd, createTemplateFromFolderCmd)
@@ -280,7 +282,7 @@ function pathExists(p: string): boolean {
 function getTemplatesDir(): string | undefined {
   const workspace = getWorkspaceFolder()
   if (!workspace) return undefined
-  const dirSetting = vscode.workspace.getConfiguration().get<string>('reactComponent.templatesDir') || ''
+  const dirSetting = vscode.workspace.getConfiguration().get<string>('cftExt.templatesDir') || ''
   const full = dirSetting ? path.join(workspace.uri.fsPath, dirSetting) : undefined
   return full && pathExists(full) ? full : undefined
 }
@@ -370,10 +372,10 @@ async function createTemplateFromFolder(resource?: vscode.Uri) {
     vscode.window.showInformationMessage(`Шаблон '${key}' создан в директории шаблонов`)
     return
   }
-  const configPathSetting = vscode.workspace.getConfiguration().get<string>('reactComponent.templatesPath')
+  const configPathSetting = vscode.workspace.getConfiguration().get<string>('cftExt.templatesPath')
   const cfgPath = configPathSetting
     ? path.join(workspace.uri.fsPath, configPathSetting)
-    : path.join(workspace.uri.fsPath, '.vscode', 'react-component-templates.json')
+    : path.join(workspace.uri.fsPath, '.vscode', TEMPLATE_CFG_FILE)
   let config: TemplatesConfig = { templates: {} }
   try {
     const raw = fs.readFileSync(cfgPath, 'utf8')

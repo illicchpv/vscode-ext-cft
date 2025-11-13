@@ -16,3 +16,7 @@ npm warn deprecated vsce@2.15.0: vsce has been renamed to @vscode/vsce. Install 
 Или создайте vsix без публикации проверок
 
 > vsce package --no-dependencies --no-rewrite-relative-links
+
+
+React Component Context Generator переименовать -> VS Component From Template
+	Component From Template

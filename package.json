@@ -1,7 +1,7 @@
 {
-  "name": "react-component-context-generator",
-  "displayName": "React Component Context Generator",
-  "description": "Создание React-компонентов из контекстного меню на основе шаблонов",
+  "name": "cft-ext",
+  "displayName": "VS Component From Template",
+  "description": "Создание компонентов из контекстного меню VS Code на основе шаблонов",
   "version": "0.0.1",
   "publisher": "local",
   "engines": {
@@ -11,57 +11,57 @@
     "Other"
   ],
   "activationEvents": [
-    "onCommand:reactComponent.createFromTemplate",
-    "onCommand:reactComponent.addTemplateStub",
-    "onCommand:reactComponent.createTemplateFromFolder"
+    "onCommand:cftExt.createFromTemplate",
+    "onCommand:cftExt.addTemplateStub",
+    "onCommand:cftExt.createTemplateFromFolder"
   ],
   "main": "./dist/extension.js",
   "contributes": {
     "submenus": [
       {
-        "id": "reactComponent.menu",
-        "label": "React: Создать компонент"
+        "id": "cftExt.menu",
+        "label": "cft👉 Создать компонент"
       }
     ],
     
     "commands": [
       {
-        "command": "reactComponent.createFromTemplate",
-        "title": "Создать React компонент: Выбрать шаблон"
+        "command": "cftExt.createFromTemplate",
+        "title": "Создать компонент: Выбрать шаблон"
       },
       {
-        "command": "reactComponent.addTemplateStub",
-        "title": "Шаблоны: Добавить заготовку"
+        "command": "cftExt.addTemplateStub",
+        "title": "Шаблоны: Добавить заготовку шаблона"
       },
       {
-        "command": "reactComponent.createTemplateFromFolder",
-        "title": "Шаблоны: Создать из папки"
+        "command": "cftExt.createTemplateFromFolder",
+        "title": "Шаблоны: Создать шаблон из папки"
       }
     ],
     "menus": {
       "explorer/context": [
-        { "submenu": "reactComponent.menu", "group": "navigation@10", "when": "resourceScheme == file" }
+        { "submenu": "cftExt.menu", "group": "navigation@10", "when": "resourceScheme == file" }
       ],
-      "reactComponent.menu": [
-        { "command": "reactComponent.createFromTemplate", "group": "1_picker" },
-        { "command": "reactComponent.addTemplateStub", "group": "z_addStub" },
-        { "command": "reactComponent.createTemplateFromFolder", "group": "y_fromFolder" }
+      "cftExt.menu": [
+        { "command": "cftExt.createFromTemplate", "group": "1_picker" },
+        { "command": "cftExt.addTemplateStub", "group": "z_addStub" },
+        { "command": "cftExt.createTemplateFromFolder", "group": "y_fromFolder" }
       ]
     },
     "configuration": {
-      "title": "React Component Generator",
+      "title": "VS Component From Template",
       "properties": {
-        "reactComponent.templatesDir": {
+        "cftExt.templatesDir": {
           "type": "string",
-          "default": ".vscode/react-templates",
+          "default": ".vscode/cft-templates",
           "description": "Директория шаблонов (каждый шаблон — подпапка с файлами). Имеет приоритет над JSON-конфигом"
         },
-        "reactComponent.templatesPath": {
+        "cftExt.templatesPath": {
           "type": "string",
           "default": "",
-          "description": "Путь к JSON-файлу с шаблонами компонентов относительно корня воркспейса. Если не указан, используется .vscode/react-component-templates.json или встроенные шаблоны"
+          "description": "Путь к JSON-файлу с шаблонами компонентов относительно корня воркспейса. Если не указан, используется .vscode/cft-templates.json или встроенные шаблоны"
         },
-        "reactComponent.defaultSubdir": {
+        "cftExt.defaultSubdir": {
           "type": "string",
           "default": "",
           "description": "Дополнительная подпапка для создания компонента внутри выбранной директории"
