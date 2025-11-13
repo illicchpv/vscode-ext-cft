@@ -73,74 +73,7 @@ async function readTemplates(templateKey: string): Promise<TemplateFile[]> {
       if (tpl && Array.isArray(tpl)) return tpl
     } catch {}
   }
-
-  const builtIn: TemplatesConfig = {
-    templates: {
-      default: [
-        {
-          file: 'index.ts',
-          content: "export { default as {{ComponentName}} } from './{{ComponentName}}'\n"
-        },
-        {
-          file: '{{ComponentName}}.tsx',
-          content:
-`
-import React from 'react'
-type Props = { children?: React.ReactNode }
-
-export default function {{ComponentName}}(props: Props) { //???1
-  return <div>{props.children}</div>
-}
-`
-        },
-        {
-          file: '{{ComponentName}}.module.css',
-          content: '.root {}\n'
-        }
-      ],
-      // styled: [
-      //   {
-      //     file: 'index.ts',
-      //     content: "export { default as {{ComponentName}} } from './{{ComponentName}}'\n"
-      //   },
-      //   {
-      //     file: '{{ComponentName}}.tsx',
-      //     content:
-      //       "import React from 'react'\n" +
-      //       "import styled from 'styled-components'\n\n" +
-      //       "const Root = styled.div``\n\n" +
-      //       "type Props = { children?: React.ReactNode }\n\n" +
-      //       "export default function {{ComponentName}}(props: Props) {\n" +
-      //       "  return <Root>{props.children}</Root>\n" +
-      //       "}\n"
-      //   }
-      // ],
-      // withTest: [
-      //   {
-      //     file: 'index.ts',
-      //     content: "export { default as {{ComponentName}} } from './{{ComponentName}}'\n"
-      //   },
-      //   {
-      //     file: '{{ComponentName}}.tsx',
-      //     content:
-      //       "import React from 'react'\n\n" +
-      //       "export default function {{ComponentName}}() {\n" +
-      //       "  return <div>{{ComponentName}}</div>\n" +
-      //       "}\n"
-      //   },
-      //   {
-      //     file: '{{ComponentName}}.test.tsx',
-      //     content:
-      //       "import { render } from '@testing-library/react'\n" +
-      //       "import {{ComponentName}} from './{{ComponentName}}'\n\n" +
-      //       "test('renders', () => {\n" +
-      //       "  render(<{{ComponentName}} />)\n" +
-      //       "})\n"
-      //   }
-      // ]
-    }
-  }
-  return builtIn.templates[templateKey]
+  return []
 }
 
 function readAllTemplateKeys(): string[] {
@@ -170,45 +103,6 @@ function readAllTemplateKeys(): string[] {
   return Array.from(keys)
 }
 
-class TemplatesTreeProvider implements vscode.TreeDataProvider<{ key: string }> {
-  private _onDidChangeTreeData = new vscode.EventEmitter<{ key: string } | undefined | void>()
-  readonly onDidChangeTreeData = this._onDidChangeTreeData.event
-  private watchers: vscode.FileSystemWatcher[] = []
-  getTreeItem(element: { key: string }): vscode.TreeItem {
-    const item = new vscode.TreeItem(element.key)
-    item.command = {
-      command: 'reactComponent.generateFromTree',
-      title: 'Generate',
-      arguments: [element.key]
-    }
-    return item
-  }
-  getChildren(): Thenable<{ key: string }[]> {
-    const keys = readAllTemplateKeys()
-    return Promise.resolve(keys.map(k => ({ key: k })))
-  }
-  refresh(): void {
-    this._onDidChangeTreeData.fire()
-  }
-  watch(): void {
-    const workspace = getWorkspaceFolder()
-    if (!workspace) return
-    const configPathSetting = vscode.workspace.getConfiguration().get<string>('reactComponent.templatesPath')
-    const cfgPath = configPathSetting
-      ? path.join(workspace.uri.fsPath, configPathSetting)
-      : path.join(workspace.uri.fsPath, '.vscode', 'react-component-templates.json')
-    try {
-      const w = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(workspace, path.relative(workspace.uri.fsPath, cfgPath)))
-      w.onDidChange(() => this.refresh())
-      w.onDidCreate(() => this.refresh())
-      w.onDidDelete(() => this.refresh())
-      this.watchers.push(w)
-    } catch {}
-  }
-  dispose(): void {
-    this.watchers.forEach(w => w.dispose())
-  }
-}
 
 async function chooseName(): Promise<string | undefined> {
   const name = await vscode.window.showInputBox({
@@ -242,6 +136,10 @@ async function createComponentCommand(templateKey: string, resource?: vscode.Uri
   try {
     fs.mkdirSync(componentDir, { recursive: true })
     const files = await readTemplates(templateKey)
+    if (!files || files.length === 0) {
+      vscode.window.showErrorMessage(`Шаблон '${templateKey}' не найден`)
+      return
+    }
     for (const f of files) {
       const relative = replacePlaceholders(f.file, name)
       const content = normalizeContent(f.content, name)
@@ -304,16 +202,7 @@ export function activate(context: vscode.ExtensionContext) {
     await vscode.window.showTextDocument(doc)
     vscode.window.showInformationMessage(`Добавлен шаблон '${name}' в react-component-templates.json`)
   })
-  const treeProvider = new TemplatesTreeProvider()
-  treeProvider.watch()
-  context.subscriptions.push(vscode.window.registerTreeDataProvider('reactTemplatesView', treeProvider))
-  const generateFromTree = vscode.commands.registerCommand('reactComponent.generateFromTree', async (templateKey: string) => {
-    const folderUris = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, canSelectMany: false, title: 'Целевая директория' })
-    const folder = folderUris?.[0]
-    await createComponentCommand(templateKey, folder)
-  })
-  const refreshTemplates = vscode.commands.registerCommand('reactComponent.refreshTemplates', () => treeProvider.refresh())
-  context.subscriptions.push(pickCmd, addStubCmd, generateFromTree, refreshTemplates)
+  context.subscriptions.push(pickCmd, addStubCmd)
 }
 
 export function deactivate() {}

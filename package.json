@@ -12,9 +12,7 @@
   ],
   "activationEvents": [
     "onCommand:reactComponent.createFromTemplate",
-    "onCommand:reactComponent.addTemplateStub",
-    "onCommand:reactComponent.generateFromTree",
-    "onCommand:reactComponent.refreshTemplates"
+    "onCommand:reactComponent.addTemplateStub"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -24,14 +22,7 @@
         "label": "React: Создать компонент"
       }
     ],
-    "views": {
-      "explorer": [
-        {
-          "id": "reactTemplatesView",
-          "name": "React Templates"
-        }
-      ]
-    },
+    
     "commands": [
       {
         "command": "reactComponent.createFromTemplate",
@@ -40,14 +31,6 @@
       {
         "command": "reactComponent.addTemplateStub",
         "title": "Шаблоны: Добавить заготовку"
-      },
-      {
-        "command": "reactComponent.generateFromTree",
-        "title": "Создать компонент из шаблона"
-      },
-      {
-        "command": "reactComponent.refreshTemplates",
-        "title": "Обновить список шаблонов"
       }
     ],
     "menus": {
@@ -57,18 +40,16 @@
       "reactComponent.menu": [
         { "command": "reactComponent.createFromTemplate", "group": "1_picker" },
         { "command": "reactComponent.addTemplateStub", "group": "z_addStub" }
-      ],
-      "view/title": [
-        {
-          "command": "reactComponent.refreshTemplates",
-          "when": "view == reactTemplatesView",
-          "group": "navigation"
-        }
       ]
     },
     "configuration": {
       "title": "React Component Generator",
       "properties": {
+        "reactComponent.templatesDir": {
+          "type": "string",
+          "default": ".vscode/react-templates",
+          "description": "Директория шаблонов (каждый шаблон — подпапка с файлами). Имеет приоритет над JSON-конфигом"
+        },
         "reactComponent.templatesPath": {
           "type": "string",
           "default": "",
