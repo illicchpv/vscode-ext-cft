@@ -1,0 +1,102 @@
+{
+  "templates": {
+    "default": [
+      { "file": "index.ts", "content": [
+        "export { default as {{ComponentName}} } from './{{ComponentName}}'"
+      ] },
+      { "file": "{{ComponentName}}.tsx", "content": [
+        "import React from 'react'",
+        "",
+        "export default function {{ComponentName}}(){ return <div>{{ComponentName}}</div> }"
+      ] }
+    ],
+    "tsx-css-module": [
+      { "file": "index.ts", "content": [
+        "export { default as {{ComponentName}} } from './{{ComponentName}}'"
+      ] },
+      { "file": "{{ComponentName}}.module.css", "content": [
+        ".root{}"
+      ] },
+      { "file": "{{ComponentName}}.tsx", "content": [
+        "import React from 'react'",
+        "import styles from './{{ComponentName}}.module.css'",
+        "",
+        "export default function {{ComponentName}}(){ return <div className={styles.root}>{{ComponentName}}</div> }"
+      ] }
+    ],
+    "tsx-scss-module": [
+      { "file": "index.ts", "content": [
+        "export { default as {{ComponentName}} } from './{{ComponentName}}'"
+      ] },
+      { "file": "{{ComponentName}}.module.scss", "content": [
+        ".root{}"
+      ] },
+      { "file": "{{ComponentName}}.tsx", "content": [
+        "import React from 'react'",
+        "import styles from './{{ComponentName}}.module.scss'",
+        "",
+        "export default function {{ComponentName}}(){ return <div className={styles.root}>{{ComponentName}}</div> }"
+      ] }
+    ],
+    "tsx-styled": [
+      { "file": "index.ts", "content": [
+        "export { default as {{ComponentName}} } from './{{ComponentName}}'"
+      ] },
+      { "file": "{{ComponentName}}.tsx", "content": [
+        "import React from 'react'",
+        "import styled from 'styled-components'",
+        "",
+        "const Root = styled.div``",
+        "",
+        "export default function {{ComponentName}}(){ return <Root>{{ComponentName}}</Root> }"
+      ] }
+    ],
+    "tsx-with-test": [
+      { "file": "index.ts", "content": [
+        "export { default as {{ComponentName}} } from './{{ComponentName}}'"
+      ] },
+      { "file": "{{ComponentName}}.tsx", "content": [
+        "import React from 'react'",
+        "",
+        "export default function {{ComponentName}}(){ return <div>{{ComponentName}}</div> }"
+      ] },
+      { "file": "__tests__/{{ComponentName}}.test.tsx", "content": [
+        "import { render } from '@testing-library/react",
+        "import {{ComponentName}} from '../{{ComponentName}}'",
+        "",
+        "test('renders', () => { render(<{{ComponentName}} />) })"
+      ] }
+    ],
+    "tsx-with-story": [
+      { "file": "index.ts", "content": [
+        "export { default as {{ComponentName}} } from './{{ComponentName}}'"
+      ] },
+      { "file": "{{ComponentName}}.tsx", "content": [
+        "import React from 'react'",
+        "",
+        "export default function {{ComponentName}}(){ return <div>{{ComponentName}}</div> }"
+      ] },
+      { "file": "{{ComponentName}}.stories.tsx", "content": [
+        "import type { Meta, StoryObj } from '@storybook/react",
+        "import {{ComponentName}} from './{{ComponentName}}'",
+        "",
+        "const meta: Meta<typeof {{ComponentName}}> = { component: {{ComponentName}}, title: '{{ComponentName}}' }",
+        "export default meta",
+        "export const Basic: StoryObj<typeof {{ComponentName}}> = { args: {} }"
+      ] }
+    ],
+    "ts-hook": [
+      { "file": "index.ts", "content": [
+        "export { default as use{{ComponentName}} } from './use{{ComponentName}}'"
+      ] },
+      { "file": "use{{ComponentName}}.ts", "content": [
+        "import { useState } from 'react'",
+        "",
+        "export default function use{{ComponentName}}(){ const [state,setState]=useState(null); return { state, setState } }"
+      ] },
+      { "file": "use{{ComponentName}}.test.ts", "content": [
+        "test('hook placeholder', () => { expect(true).toBe(true) })"
+      ] }
+    ]
+  }
+}

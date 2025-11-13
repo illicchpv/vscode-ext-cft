@@ -1,0 +1,84 @@
+{
+  "name": "react-component-context-generator",
+  "displayName": "React Component Context Generator",
+  "description": "Создание React-компонентов из контекстного меню на основе шаблонов",
+  "version": "0.0.1",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.84.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:reactComponent.createDefault",
+    "onCommand:reactComponent.createStyled",
+    "onCommand:reactComponent.createWithTest",
+    "onCommand:reactComponent.createFromTemplate",
+    "onCommand:reactComponent.addTemplateStub"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "submenus": [
+      {
+        "id": "reactComponent.menu",
+        "label": "React: Создать компонент"
+      }
+    ],
+    "commands": [
+      {
+        "command": "reactComponent.createDefault",
+        "title": "Создать React компонент: Default"
+      },
+      {
+        "command": "reactComponent.createStyled",
+        "title": "Создать React компонент: Styled"
+      },
+      {
+        "command": "reactComponent.createWithTest",
+        "title": "Создать React компонент: With Test"
+      },
+      {
+        "command": "reactComponent.createFromTemplate",
+        "title": "Создать React компонент: Выбрать шаблон"
+      },
+      {
+        "command": "reactComponent.addTemplateStub",
+        "title": "Шаблоны: Добавить заготовку"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        { "submenu": "reactComponent.menu", "group": "navigation@10", "when": "resourceScheme == file" }
+      ],
+      "reactComponent.menu": [
+        { "command": "reactComponent.createFromTemplate", "group": "1_picker" },
+        { "command": "reactComponent.addTemplateStub", "group": "z_addStub" }
+      ]
+    },
+    "configuration": {
+      "title": "React Component Generator",
+      "properties": {
+        "reactComponent.templatesPath": {
+          "type": "string",
+          "default": "",
+          "description": "Путь к JSON-файлу с шаблонами компонентов относительно корня воркспейса. Если не указан, используется .vscode/react-component-templates.json или встроенные шаблоны"
+        },
+        "reactComponent.defaultSubdir": {
+          "type": "string",
+          "default": "",
+          "description": "Дополнительная подпапка для создания компонента внутри выбранной директории"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -w -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^18.19.0",
+    "@types/vscode": "^1.84.0",
+    "typescript": "^5.4.0"
+  }
+}
