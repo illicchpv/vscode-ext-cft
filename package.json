@@ -12,7 +12,8 @@
   ],
   "activationEvents": [
     "onCommand:reactComponent.createFromTemplate",
-    "onCommand:reactComponent.addTemplateStub"
+    "onCommand:reactComponent.addTemplateStub",
+    "onCommand:reactComponent.createTemplateFromFolder"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -31,6 +32,10 @@
       {
         "command": "reactComponent.addTemplateStub",
         "title": "Шаблоны: Добавить заготовку"
+      },
+      {
+        "command": "reactComponent.createTemplateFromFolder",
+        "title": "Шаблоны: Создать из папки"
       }
     ],
     "menus": {
@@ -39,7 +44,8 @@
       ],
       "reactComponent.menu": [
         { "command": "reactComponent.createFromTemplate", "group": "1_picker" },
-        { "command": "reactComponent.addTemplateStub", "group": "z_addStub" }
+        { "command": "reactComponent.addTemplateStub", "group": "z_addStub" },
+        { "command": "reactComponent.createTemplateFromFolder", "group": "y_fromFolder" }
       ]
     },
     "configuration": {

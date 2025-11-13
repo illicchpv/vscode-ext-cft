@@ -202,7 +202,10 @@ export function activate(context: vscode.ExtensionContext) {
     await vscode.window.showTextDocument(doc)
     vscode.window.showInformationMessage(`Добавлен шаблон '${name}' в react-component-templates.json`)
   })
-  context.subscriptions.push(pickCmd, addStubCmd)
+  const createTemplateFromFolderCmd = vscode.commands.registerCommand('reactComponent.createTemplateFromFolder', async (resource?: vscode.Uri) => {
+    await createTemplateFromFolder(resource)
+  })
+  context.subscriptions.push(pickCmd, addStubCmd, createTemplateFromFolderCmd)
 }
 
 export function deactivate() {}
@@ -301,5 +304,111 @@ function readDirTemplateFiles(baseDir: string, key: string): TemplateFile[] | un
   }
   walk(tplDir, '')
   return out
+}
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function replaceNameVariants(input: string, baseName: string): string {
+  const pas = toPascalCase(baseName)
+  const cam = toCamelCase(baseName)
+  const keb = toKebabCase(baseName)
+  return input
+    .replace(new RegExp(escapeRegExp(pas), 'g'), '{{ComponentName}}')
+    .replace(new RegExp(escapeRegExp(cam), 'g'), '{{componentName}}')
+    .replace(new RegExp(escapeRegExp(keb), 'g'), '{{kebab}}')
+}
+
+async function createTemplateFromFolder(resource?: vscode.Uri) {
+  const workspace = getWorkspaceFolder()
+  if (!workspace) {
+    vscode.window.showErrorMessage('Нет открытого воркспейса')
+    return
+  }
+  let source: vscode.Uri | undefined = resource
+  if (!source) {
+    const pick = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, canSelectMany: false, title: 'Выберите папку компонента' })
+    source = pick?.[0]
+  }
+  if (!source) return
+  const srcPath = source.fsPath
+  if (!fs.existsSync(srcPath) || !fs.statSync(srcPath).isDirectory()) {
+    vscode.window.showErrorMessage('Выбрана не папка')
+    return
+  }
+  const baseName = path.basename(srcPath)
+  const key = await vscode.window.showInputBox({ title: 'Имя шаблона', value: baseName, placeHolder: 'Имя шаблона' })
+  if (!key) return
+  const dir = getTemplatesDir()
+  if (dir) {
+    const dest = path.join(dir, key)
+    if (fs.existsSync(dest)) {
+      vscode.window.showErrorMessage(`Шаблон '${key}' уже существует в директории шаблонов`)
+      return
+    }
+    fs.mkdirSync(dest, { recursive: true })
+    const walk = (current: string) => {
+      const entries = fs.readdirSync(current)
+      for (const e of entries) {
+        const full = path.join(current, e)
+        const rel = path.relative(srcPath, full).replace(/\\/g, '/')
+        const outRel = replaceNameVariants(rel, baseName)
+        const outFull = path.join(dest, outRel)
+        const st = fs.statSync(full)
+        if (st.isDirectory()) {
+          fs.mkdirSync(outFull, { recursive: true })
+          walk(full)
+        } else {
+          const content = fs.readFileSync(full, 'utf8')
+          const outContent = replaceNameVariants(content, baseName)
+          fs.mkdirSync(path.dirname(outFull), { recursive: true })
+          fs.writeFileSync(outFull, outContent, 'utf8')
+        }
+      }
+    }
+    walk(srcPath)
+    vscode.window.showInformationMessage(`Шаблон '${key}' создан в директории шаблонов`)
+    return
+  }
+  const configPathSetting = vscode.workspace.getConfiguration().get<string>('reactComponent.templatesPath')
+  const cfgPath = configPathSetting
+    ? path.join(workspace.uri.fsPath, configPathSetting)
+    : path.join(workspace.uri.fsPath, '.vscode', 'react-component-templates.json')
+  let config: TemplatesConfig = { templates: {} }
+  try {
+    const raw = fs.readFileSync(cfgPath, 'utf8')
+    config = parseJsonWithComments(raw)
+  } catch {}
+  if (!config.templates) config.templates = {}
+  if (config.templates[key]) {
+    vscode.window.showErrorMessage(`Шаблон '${key}' уже существует в JSON-конфиге`)
+    return
+  }
+  const files: TemplateFile[] = []
+  const collect = (current: string) => {
+    const entries = fs.readdirSync(current)
+    for (const e of entries) {
+      const full = path.join(current, e)
+      const rel = path.relative(srcPath, full).replace(/\\/g, '/')
+      const outRel = replaceNameVariants(rel, baseName)
+      const st = fs.statSync(full)
+      if (st.isDirectory()) {
+        collect(full)
+      } else {
+        const content = fs.readFileSync(full, 'utf8')
+        const outContent = replaceNameVariants(content, baseName)
+        const lines = outContent.replace(/\r\n/g, '\n').split('\n')
+        files.push({ file: outRel, content: lines })
+      }
+    }
+  }
+  collect(srcPath)
+  config.templates[key] = files
+  fs.mkdirSync(path.dirname(cfgPath), { recursive: true })
+  const str = JSON.stringify(config, null, 2)
+  fs.writeFileSync(cfgPath, str, 'utf8')
+  const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(cfgPath))
+  await vscode.window.showTextDocument(doc)
+  vscode.window.showInformationMessage(`Шаблон '${key}' добавлен в JSON-конфиг`)
 }
 
