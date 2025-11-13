@@ -2,7 +2,10 @@
   "name": "cft-ext",
   "displayName": "VS Component From Template",
   "description": "Создание компонентов из контекстного меню VS Code на основе шаблонов",
-  "repository": "",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/illicchpv/vscode-ext-cft.git"
+  },
   "version": "0.0.1",
   "publisher": "local",
   "engines": {
